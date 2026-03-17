@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ticket To Test Checklist Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=JetBrains+Mono:wght@300;400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#0D0F14; --bg2:#161B24; --bg3:#1E2433;
+      --border:rgba(255,255,255,.08);
+      --gold:#C8A45A; --teal:#4EC9B0;
+      --text:#E8E0D4; --dim:rgba(232,224,212,.58); --soft:rgba(232,224,212,.34);
+      --danger:#e06c75;
+    }
+    body { margin:0; padding:28px; min-height:100vh; background:#0b0e14; color:var(--text); font-family:'Lato',sans-serif; font-weight:300; }
+    body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:0; background-image:linear-gradient(rgba(200,164,90,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(200,164,90,.03) 1px,transparent 1px); background-size:80px 80px; }
+    .shell { max-width:1260px; margin:0 auto; position:relative; z-index:1; }
+    .header { margin-bottom:24px; }
+    .eyebrow { font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.22em; text-transform:uppercase; color:var(--teal); margin-bottom:10px; }
+    h1 { margin:0 0 10px; font-family:'Cormorant Garamond',serif; font-size:clamp(38px,4vw,58px); line-height:.98; font-weight:400; }
+    h1 em { color:var(--gold); font-style:italic; font-weight:300; }
+    .sub { color:var(--dim); line-height:1.7; font-size:15px; max-width:780px; }
+    .panel { background:linear-gradient(180deg,rgba(24,31,44,.98) 0%,rgba(18,24,34,.98) 100%); border:1px solid var(--border); border-radius:16px; padding:18px; }
+    .setup-grid { display:grid; grid-template-columns:1.1fr .9fr; gap:16px; margin-bottom:14px; align-items:start; }
+    .section-title { font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--teal); margin-bottom:14px; }
+    .field { margin-bottom:14px; }
+    .field:last-child { margin-bottom:0; }
+    .field-label { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--soft); margin-bottom:7px; }
+    textarea,select,input[type="text"] { width:100%; border:1px solid var(--border); background:var(--bg3); color:var(--text); border-radius:10px; padding:12px 14px; font-family:'JetBrains Mono',monospace; font-size:13px; outline:none; transition:border-color .2s; }
+    textarea { min-height:200px; resize:vertical; line-height:1.65; }
+    textarea:focus,select:focus,input[type="text"]:focus { border-color:rgba(200,164,90,.5); }
+    select option { background:var(--bg2); }
+    .mini { color:var(--soft); font-family:'JetBrains Mono',monospace; font-size:10px; line-height:1.7; margin-top:7px; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .area-list,.toggle-list { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .choice-pill { display:flex; align-items:flex-start; gap:9px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:rgba(255,255,255,.02); font-size:13px; color:rgba(232,224,212,.85); line-height:1.45; cursor:pointer; transition:border-color .15s; }
+    .choice-pill:hover { border-color:rgba(200,164,90,.3); }
+    .choice-pill input[type="checkbox"] { accent-color:var(--gold); width:13px; height:13px; margin:2px 0 0; flex-shrink:0; cursor:pointer; }
+
+    /* Progress */
+    .progress-bar-wrap { margin-bottom:14px; }
+    .progress-meta { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+    .progress-label { font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.1em; color:var(--dim); }
+    .progress-label strong { color:var(--gold); font-weight:400; }
+    .progress-stats { display:flex; gap:12px; }
+    .ps { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+    .ps.pass{color:var(--teal)} .ps.fail{color:var(--danger)} .ps.blocked{color:var(--gold)}
+    .progress-track { height:4px; background:rgba(255,255,255,.06); border-radius:2px; overflow:hidden; }
+    .progress-fill { height:100%; background:linear-gradient(90deg,var(--teal),var(--gold)); border-radius:2px; transition:width .4s ease; }
+
+    .summary-bar { display:flex; justify-content:space-between; gap:14px; align-items:center; margin-bottom:14px; padding:16px 18px; border:1px solid rgba(200,164,90,.18); border-radius:14px; background:linear-gradient(180deg,rgba(24,31,44,.92),rgba(18,24,34,.92)); }
+    .summary { color:var(--dim); line-height:1.6; font-size:14px; }
+    .summary strong { color:var(--gold); font-weight:400; }
+    .button-row { display:flex; flex-wrap:wrap; gap:8px; }
+    button { border:1px solid rgba(200,164,90,.5); background:rgba(200,164,90,.12); color:var(--gold); border-radius:8px; padding:10px 16px; cursor:pointer; font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.14em; text-transform:uppercase; transition:all .2s; }
+    button:hover { background:rgba(200,164,90,.2); }
+    button:disabled { opacity:.35; cursor:not-allowed; }
+    button.secondary { border-color:rgba(78,201,176,.35); background:rgba(78,201,176,.08); color:var(--teal); }
+    button.secondary:hover { background:rgba(78,201,176,.15); }
+    button.ghost { border-color:var(--border); background:transparent; color:var(--soft); font-size:10px; padding:7px 12px; }
+    button.ghost:hover { color:var(--text); border-color:rgba(255,255,255,.2); }
+
+    .results-top { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:14px; }
+    .results-title { font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--teal); }
+    .pill-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .pill { padding:6px 11px; border-radius:999px; border:1px solid var(--border); color:var(--dim); background:rgba(255,255,255,.03); font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+    .empty { border:1px dashed rgba(255,255,255,.1); border-radius:14px; padding:26px; color:var(--dim); line-height:1.7; background:rgba(255,255,255,.02); font-size:14px; }
+    .loading-state { padding:32px; text-align:center; font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:.12em; color:var(--gold); }
+    .loading-dots::after { content:''; animation:dots 1.4s infinite; }
+    @keyframes dots{0%,20%{content:'.'}40%{content:'..'}60%,100%{content:'...'}}
+
+    .group-card { border:1px solid var(--border); border-radius:14px; overflow:hidden; background:rgba(255,255,255,.02); margin-bottom:12px; }
+    .group-head { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:13px 16px; background:rgba(255,255,255,.02); border-bottom:1px solid rgba(255,255,255,.05); }
+    .group-head-left { display:flex; align-items:center; gap:10px; }
+    .group-name { font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--teal); }
+    .group-count { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); }
+    .regen-btn { font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--soft); background:none; border:1px solid rgba(255,255,255,.08); border-radius:6px; padding:4px 8px; cursor:pointer; transition:all .15s; }
+    .regen-btn:hover { color:var(--teal); border-color:rgba(78,201,176,.3); }
+
+    .items { padding:6px 10px; }
+    .item { display:grid; grid-template-columns:minmax(0,1fr) 28px; gap:10px; align-items:start; padding:12px 8px; border-radius:10px; }
+    .item+.item { border-top:1px solid rgba(255,255,255,.04); }
+    .item-main { min-width:0; }
+    .item-row { display:flex; gap:10px; align-items:flex-start; }
+    .item-text { color:var(--text); line-height:1.65; font-size:14px; flex:1; }
+    .item.pass .item-text { color:var(--teal); }
+    .item.fail .item-text { color:rgba(224,108,117,.7); }
+    .item.blocked .item-text { color:rgba(200,164,90,.65); }
+    .outcome-btns { display:flex; gap:5px; flex-shrink:0; margin-top:2px; }
+    .ob { border:1px solid var(--border); background:none; border-radius:6px; padding:4px 8px; cursor:pointer; font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--soft); transition:all .15s; }
+    .ob:hover { color:var(--text); border-color:rgba(255,255,255,.2); }
+    .ob.ap { color:var(--teal); border-color:rgba(78,201,176,.4); background:rgba(78,201,176,.08); }
+    .ob.af { color:var(--danger); border-color:rgba(224,108,117,.35); background:rgba(224,108,117,.07); }
+    .ob.ab { color:var(--gold); border-color:rgba(200,164,90,.4); background:rgba(200,164,90,.08); }
+    .meta-row { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
+    .tag { border-radius:999px; padding:4px 8px; font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:.08em; text-transform:uppercase; border:1px solid var(--border); color:var(--dim); background:rgba(255,255,255,.03); }
+    .tag.high{color:var(--gold);border-color:rgba(200,164,90,.3);background:rgba(200,164,90,.08)}
+    .tag.medium{color:#d9c38d;border-color:rgba(217,195,141,.2);background:rgba(217,195,141,.05)}
+    .tag.low{color:var(--soft)}
+    .tag.smoke{color:#9dd9c9;border-color:rgba(78,201,176,.25);background:rgba(78,201,176,.06)}
+    .tag.happypath,.tag.functional{color:var(--dim)}
+    .tag.edge{color:#f0b4bb;border-color:rgba(224,108,117,.22);background:rgba(224,108,117,.06)}
+    .tag.data{color:#aabdf7;border-color:rgba(123,164,255,.22);background:rgba(123,164,255,.06)}
+    .tag.break{color:#f0b4bb;border-color:rgba(224,108,117,.22);background:rgba(224,108,117,.06)}
+    .item-time { text-align:right; color:var(--soft); font-family:'JetBrains Mono',monospace; font-size:10px; white-space:nowrap; padding-top:14px; }
+
+    .add-item-row { padding:10px 10px 8px; border-top:1px solid rgba(255,255,255,.04); display:flex; gap:8px; }
+    .add-item-input { flex:1; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07); border-radius:8px; padding:9px 12px; font-family:'Lato',sans-serif; font-size:13px; color:var(--text); outline:none; }
+    .add-item-input:focus { border-color:rgba(200,164,90,.35); }
+    .add-item-input::placeholder { color:var(--soft); }
+
+    .status { display:none; margin-top:12px; padding:12px 14px; border-radius:10px; font-family:'JetBrains Mono',monospace; font-size:11px; line-height:1.6; }
+    .status.success{display:block;color:var(--teal);background:rgba(78,201,176,.08);border:1px solid rgba(78,201,176,.25)}
+    .status.error{display:block;color:var(--danger);background:rgba(224,108,117,.08);border:1px solid rgba(224,108,117,.22)}
+
+    .restore-banner { padding:12px 16px; border:1px solid rgba(200,164,90,.2); border-radius:12px; background:rgba(200,164,90,.06); display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; font-size:13px; color:var(--dim); }
+    .restore-banner strong { color:var(--gold); font-weight:400; }
+    .restore-btns { display:flex; gap:8px; flex-shrink:0; }
+
+    @media(max-width:1040px){.setup-grid{grid-template-columns:1fr}}
+    @media(max-width:720px){body{padding:16px}.grid-2,.area-list,.toggle-list{grid-template-columns:1fr}.summary-bar,.results-top{flex-direction:column;align-items:stretch}.button-row button{flex:1;text-align:center}}
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="header">
+    <div class="eyebrow">✦ Tool · Test Planning</div>
+    <h1>Ticket to Test <em>Checklist</em></h1>
+    <p class="sub">Paste your ticket, AC, or feature description. The generator reads what was written — then surfaces the edge cases, validation rules, permission checks, and break-it scenarios that don't always make it into the AC.</p>
+  </div>
+
+  <div id="restoreBanner" class="restore-banner" style="display:none">
+    <span>You have a saved checklist: <strong id="restoreTitle"></strong></span>
+    <div class="restore-btns">
+      <button class="ghost" onclick="restoreSession()">Restore</button>
+      <button class="ghost" onclick="clearSession()">Discard</button>
+    </div>
+  </div>
+
+  <div class="setup-grid">
+    <div class="panel">
+      <div class="section-title">Ticket / AC</div>
+      <div class="field">
+        <textarea id="ticketText" placeholder="Paste your ticket, acceptance criteria, or user story here…
+
+Example:
+As a manager, I can approve or reject expense reports submitted by my team.
+AC: Only managers see approve/reject buttons. Approved reports trigger a notification. Rejected reports require a reason."></textarea>
+        <div class="mini">Full AC works best. Short feature notes work too.</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="section-title">Options</div>
+      <div class="grid-2">
+        <div class="field">
+          <div class="field-label">Detail Level</div>
+          <select id="detailLevel">
+            <option value="expanded" selected>Expanded</option>
+            <option value="concise">Concise</option>
+          </select>
+        </div>
+        <div class="field">
+          <div class="field-label">Focus Style</div>
+          <select id="focusStyle">
+            <option value="balanced" selected>Balanced</option>
+            <option value="smoke">Smoke-heavy</option>
+            <option value="edge">Edge-heavy</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <div class="field-label">Checklist Name</div>
+          <input type="text" id="checklistName" placeholder="e.g. EXP-1234 Approvals">
+        </div>
+        <div class="field">
+          <div class="field-label">Environment / Branch</div>
+          <input type="text" id="envBranch" placeholder="e.g. staging / feat/exp">
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Testing Areas</div>
+        <div class="area-list">
+          <label class="choice-pill"><input type="checkbox" class="areaCheck" value="Functional"   checked> Functional</label>
+          <label class="choice-pill"><input type="checkbox" class="areaCheck" value="Validation"   checked> Validation</label>
+          <label class="choice-pill"><input type="checkbox" class="areaCheck" value="Permissions"  checked> Permissions</label>
+          <label class="choice-pill"><input type="checkbox" class="areaCheck" value="UI"           checked> UI / Layout</label>
+          <label class="choice-pill"><input type="checkbox" class="areaCheck" value="Data"         checked> Data / Persistence</label>
+          <label class="choice-pill"><input type="checkbox" class="areaCheck" value="Integrations" checked> Integrations</label>
+          <label class="choice-pill"><input type="checkbox" class="areaCheck" value="Errors"       checked> Error Handling</label>
+          <label class="choice-pill"><input type="checkbox" class="areaCheck" value="Edge Cases"   checked> Edge Cases</label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">Additions</div>
+        <div class="toggle-list">
+          <label class="choice-pill"><input type="checkbox" id="includeBreak"     checked> Break-it tests</label>
+          <label class="choice-pill"><input type="checkbox" id="includeDataHints" checked> Suggested test data</label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">CSV Export</div>
+        <select id="csvMode">
+          <option value="all" selected>All items</option>
+          <option value="open">No outcome yet</option>
+          <option value="done">Has outcome</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary">
+      <strong id="summaryWords">0</strong> words of input ·
+      <strong id="summaryAreas">8</strong> area(s) selected
+    </div>
+    <div class="button-row">
+      <button id="generateBtn">Generate Checklist</button>
+      <button id="copyBtn"     class="secondary">Copy</button>
+      <button id="downloadBtn" class="secondary">Download CSV</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="results-top">
+      <div class="results-title">Generated Checklist</div>
+      <div class="pill-row">
+        <div class="pill" id="countPill">0 items</div>
+      </div>
+    </div>
+    <div id="progressWrap" class="progress-bar-wrap" style="display:none">
+      <div class="progress-meta">
+        <div class="progress-label"><strong id="progDone">0</strong> / <strong id="progTotal">0</strong> actioned</div>
+        <div class="progress-stats">
+          <span class="ps pass"    id="progPass">0 Pass</span>
+          <span class="ps fail"    id="progFail">0 Fail</span>
+          <span class="ps blocked" id="progBlocked">0 Blocked</span>
+        </div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div id="checklistWrap" class="empty">Generate a checklist to see grouped, AI-generated test steps here.</div>
+    <div id="status" class="status"></div>
+  </div>
+
+</div>
+<script>
+let currentChecklist = [];
+const SK = 'ttt_v2';
+
+function saveSession() {
+  try {
+    localStorage.setItem(SK, JSON.stringify({
+      checklist: currentChecklist,
+      ticket: document.getElementById('ticketText').value,
+      name: document.getElementById('checklistName').value,
+      env: document.getElementById('envBranch').value,
+      ts: Date.now()
+    }));
+  } catch(e) {}
+}
+
+function loadSession() {
+  try {
+    const d = JSON.parse(localStorage.getItem(SK) || 'null');
+    if (!d?.checklist?.length) return;
+    const banner = document.getElementById('restoreBanner');
+    document.getElementById('restoreTitle').textContent = d.name || d.ticket?.split('\n')[0]?.slice(0,50) || 'checklist';
+    banner.style.display = 'flex';
+    banner._d = d;
+  } catch(e) {}
+}
+
+function restoreSession() {
+  const d = document.getElementById('restoreBanner')._d;
+  if (!d) return;
+  currentChecklist = d.checklist;
+  if (d.ticket) document.getElementById('ticketText').value = d.ticket;
+  if (d.name)   document.getElementById('checklistName').value = d.name;
+  if (d.env)    document.getElementById('envBranch').value = d.env;
+  document.getElementById('restoreBanner').style.display = 'none';
+  renderChecklist(); updateProgress();
+  showStatus('✓ Session restored.', 'success');
+}
+
+function clearSession() {
+  localStorage.removeItem(SK);
+  document.getElementById('restoreBanner').style.display = 'none';
+}
+
+function updateSummary() {
+  document.getElementById('summaryWords').textContent = document.getElementById('ticketText').value.trim().split(/\s+/).filter(Boolean).length;
+  document.getElementById('summaryAreas').textContent = document.querySelectorAll('.areaCheck:checked').length;
+}
+
+function showStatus(msg, type) {
+  const el = document.getElementById('status');
+  el.textContent = msg; el.className = 'status ' + type;
+}
+
+function updateProgress() {
+  const total = currentChecklist.length;
+  if (!total) { document.getElementById('progressWrap').style.display = 'none'; return; }
+  const p = currentChecklist.filter(i => i.outcome === 'pass').length;
+  const f = currentChecklist.filter(i => i.outcome === 'fail').length;
+  const b = currentChecklist.filter(i => i.outcome === 'blocked').length;
+  const a = p + f + b;
+  document.getElementById('progressWrap').style.display = 'block';
+  document.getElementById('progDone').textContent    = a;
+  document.getElementById('progTotal').textContent   = total;
+  document.getElementById('progPass').textContent    = p + ' Pass';
+  document.getElementById('progFail').textContent    = f + ' Fail';
+  document.getElementById('progBlocked').textContent = b + ' Blocked';
+  document.getElementById('progressFill').style.width = Math.round((a/total)*100) + '%';
+  document.getElementById('countPill').textContent  = a ? `${a}/${total} actioned` : `${total} items`;
+}
+
+async function callClaude(prompt, maxT) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: maxT || 4000,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  const d = await r.json();
+  const raw = d.content?.find(b => b.type === 'text')?.text || '';
+  return JSON.parse(raw.replace(/```json|```/g,'').trim());
+}
+
+async function generateChecklist() {
+  const ticket = document.getElementById('ticketText').value.trim();
+  if (!ticket) { showStatus('Paste a ticket or AC first.', 'error'); return; }
+  const areas = Array.from(document.querySelectorAll('.areaCheck:checked')).map(e => e.value);
+  if (!areas.length) { showStatus('Select at least one testing area.', 'error'); return; }
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true; btn.textContent = 'Generating…';
+  const wrap = document.getElementById('checklistWrap');
+  wrap.className = '';
+  wrap.innerHTML = '<div class="loading-state">Reading ticket and generating checklist<span class="loading-dots"></span></div>';
+  const detail = document.getElementById('detailLevel').value;
+  const focus  = document.getElementById('focusStyle').value;
+  const brk    = document.getElementById('includeBreak').checked;
+  const dat    = document.getElementById('includeDataHints').checked;
+  const focusNote = focus === 'smoke' ? 'Lean toward smoke and happy-path checks. Keep edge cases brief.' : focus === 'edge' ? 'Lean heavily toward edge cases, boundary conditions, and unusual inputs.' : 'Balance happy-path, validation, and edge cases evenly.';
+  const detailNote = detail === 'concise' ? 'Keep each item to one short sentence.' : 'Write each item as a full, actionable test step (1-2 sentences). Be specific to this ticket — reference actual field names, roles, statuses, and behaviors mentioned in the AC.';
+  const prompt = `You are a senior QA engineer. A developer has written the following ticket/acceptance criteria:\n\n---\n${ticket}\n---\n\nGenerate a thorough QA checklist that a QA engineer should work through to verify this feature. Go beyond what is explicitly stated — surface edge cases, permission boundaries, data persistence checks, validation rules, error states, and break-it scenarios that are easy to overlook. Make the steps SPECIFIC to this ticket — reference actual field names, roles, statuses, and behaviors mentioned in the AC. Do not generate generic boilerplate.\n\nFOCUS: ${focusNote}\nDETAIL: ${detailNote}\n\nAREAS TO COVER (only include sections relevant to this ticket):\n${areas.join(', ')}\n${brk ? '- Break-It Tests (boundary, misuse, malformed input, rapid repeat actions)' : ''}\n${dat ? '- Suggested Test Data (specific values or data shapes to use when testing this feature)' : ''}\n\nReturn ONLY a JSON array. No explanation, no markdown, no code fences. Each item must have:\n- "section": string (specific group name like "Approval Flow" not just "Functional")\n- "text": string (specific, actionable test step)\n- "priority": "High" | "Medium" | "Low"\n- "type": "Smoke" | "Happy Path" | "Edge" | "Data" | "Break"\n- "time": estimated time as string e.g. "3m"\n\nGenerate at least 15 items.`;
+  try {
+    const items = await callClaude(prompt, 4000);
+    if (!Array.isArray(items) || !items.length) throw new Error('No items returned');
+    currentChecklist = items.map((item, i) => ({ ...item, id: i + 1, outcome: null }));
+    renderChecklist(); updateProgress(); saveSession();
+    showStatus(`✓ ${currentChecklist.length} items generated.`, 'success');
+  } catch (err) {
+    wrap.className = 'empty'; wrap.innerHTML = 'Something went wrong. Try again.';
+    showStatus('Error: ' + err.message, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Generate Checklist'; updateSummary();
+  }
+}
+
+async function regenSection(section) {
+  const ticket = document.getElementById('ticketText').value.trim();
+  if (!ticket) { showStatus('Ticket text needed to regenerate.', 'error'); return; }
+  const btn = document.querySelector(`.regen-btn[data-section="${CSS.escape(section)}"]`);
+  if (btn) { btn.textContent = '…'; btn.disabled = true; }
+  const prompt = `You are a senior QA engineer. Given this ticket/AC:\n\n---\n${ticket}\n---\n\nRegenerate ONLY the "${section}" section of a QA checklist. Generate 3-6 specific, actionable items relevant to this ticket. Return ONLY a JSON array. No markdown, no fences. Each item: { "section": "${section}", "text": string, "priority": "High"|"Medium"|"Low", "type": "Smoke"|"Happy Path"|"Edge"|"Data"|"Break", "time": string }`;
+  try {
+    const newItems = await callClaude(prompt, 1200);
+    const maxId = Math.max(...currentChecklist.map(i => i.id), 0);
+    currentChecklist = [
+      ...currentChecklist.filter(i => i.section !== section),
+      ...newItems.map((item, idx) => ({ ...item, id: maxId + idx + 1, outcome: null }))
+    ];
+    renderChecklist(); updateProgress(); saveSession();
+    showStatus(`✓ "${section}" regenerated.`, 'success');
+  } catch(err) { showStatus('Regenerate failed: ' + err.message, 'error'); }
+  finally { if (btn) { btn.textContent = '↺ regen'; btn.disabled = false; } }
+}
+
+function addCustomItem(section, inputEl) {
+  const text = inputEl.value.trim(); if (!text) return;
+  const maxId = Math.max(...currentChecklist.map(i => i.id), 0);
+  currentChecklist.push({ id: maxId + 1, section, text, priority: 'Medium', type: 'Happy Path', time: '—', outcome: null, custom: true });
+  inputEl.value = '';
+  renderChecklist(); updateProgress(); saveSession();
+}
+
+function setOutcome(id, outcome) {
+  const item = currentChecklist.find(i => i.id === id);
+  if (!item) return;
+  item.outcome = item.outcome === outcome ? null : outcome;
+  // Update just the outcome buttons without full re-render for speed
+  const row = document.querySelector(`.item[data-id="${id}"]`);
+  if (row) {
+    row.className = 'item' + (item.outcome ? ' ' + item.outcome : '');
+    row.querySelectorAll('.ob').forEach(b => {
+      b.className = 'ob' + (b.dataset.o === item.outcome ? ` a${b.dataset.o[0]}` : '');
+    });
+  }
+  updateProgress(); saveSession();
+}
+
+function typeClass(t) { return ({Smoke:'smoke','Happy Path':'happypath',Regression:'functional',Edge:'edge',Data:'data',Break:'break'})[t] || ''; }
+
+function groupChecklist(items) {
+  const g = {};
+  items.forEach(i => { (g[i.section] = g[i.section]||[]).push(i); });
+  return Object.entries(g);
+}
+
+function esc(s) { return String(s).replace(/'/g,"\\'"); }
+
+function renderChecklist() {
+  const wrap = document.getElementById('checklistWrap');
+  if (!currentChecklist.length) {
+    wrap.className = 'empty'; wrap.innerHTML = 'Generate a checklist to see grouped, AI-generated test steps here.'; return;
+  }
+  wrap.className = '';
+  wrap.innerHTML = groupChecklist(currentChecklist).map(([section, items]) => `
+    <div class="group-card">
+      <div class="group-head">
+        <div class="group-head-left">
+          <div class="group-name">${section}</div>
+          <div class="group-count">${items.length} item${items.length===1?'':'s'}</div>
+        </div>
+        <button class="regen-btn" data-section="${section}" onclick="regenSection('${esc(section)}')">↺ regen</button>
+      </div>
+      <div class="items">
+        ${items.map(item => `
+          <div class="item ${item.outcome||''}" data-id="${item.id}">
+            <div class="item-main">
+              <div class="item-row">
+                <div style="flex:1;min-width:0">
+                  <div class="item-text">${item.text}</div>
+                  <div class="meta-row">
+                    <span class="tag ${item.priority.toLowerCase()}">${item.priority}</span>
+                    <span class="tag ${typeClass(item.type)}">${item.type}</span>
+                  </div>
+                </div>
+                <div class="outcome-btns">
+                  <button class="ob${item.outcome==='pass'?' ap':''}"    data-o="pass"    onclick="setOutcome(${item.id},'pass')">Pass</button>
+                  <button class="ob${item.outcome==='fail'?' af':''}"    data-o="fail"    onclick="setOutcome(${item.id},'fail')">Fail</button>
+                  <button class="ob${item.outcome==='blocked'?' ab':''}" data-o="blocked" onclick="setOutcome(${item.id},'blocked')">Blocked</button>
+                </div>
+              </div>
+            </div>
+            <div class="item-time">${item.time}</div>
+          </div>`).join('')}
+      </div>
+      <div class="add-item-row">
+        <input class="add-item-input" placeholder="+ Add a custom step to ${section}…" onkeydown="if(event.key==='Enter')addCustomItem('${esc(section)}',this)">
+        <button class="ghost" onclick="addCustomItem('${esc(section)}',this.previousElementSibling)">Add</button>
+      </div>
+    </div>`).join('');
+}
+
+function copyChecklist() {
+  if (!currentChecklist.length) { showStatus('Generate a checklist first.', 'error'); return; }
+  const env = document.getElementById('envBranch').value.trim();
+  const name = document.getElementById('checklistName').value.trim();
+  const lines = [];
+  if (name) lines.push(name.toUpperCase(), '');
+  if (env)  lines.push('Environment: ' + env, '');
+  groupChecklist(currentChecklist).forEach(([s, items]) => {
+    lines.push(s.toUpperCase());
+    items.forEach(i => lines.push(`[${(i.outcome||' ').padEnd(7)}] ${i.text} (${i.priority} · ${i.type} · ${i.time})`));
+    lines.push('');
+  });
+  navigator.clipboard.writeText(lines.join('\n'))
+    .then(() => showStatus('✓ Copied to clipboard.', 'success'))
+    .catch(() => showStatus('Unable to copy in this context.', 'error'));
+}
+
+function downloadCsv() {
+  if (!currentChecklist.length) { showStatus('Generate a checklist first.', 'error'); return; }
+  const mode = document.getElementById('csvMode').value;
+  const env  = document.getElementById('envBranch').value.trim();
+  let rows = currentChecklist.slice();
+  if (mode === 'open') rows = rows.filter(i => !i.outcome);
+  if (mode === 'done') rows = rows.filter(i => i.outcome);
+  const e = v => { const s = String(v??''); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:`${s}`; };
+  const hdr = ['outcome','section','priority','type','time', ...(env?['environment']:[]), 'item'];
+  const csv = [hdr, ...rows.map(i => [i.outcome||'', i.section, i.priority, i.type, i.time, ...(env?[env]:[]), i.text])].map(r => r.map(e).join(',')).join('\n');
+  const fname = (document.getElementById('checklistName').value.trim()||'ticket-to-test').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const a = Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:fname+'.csv'});
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  showStatus('✓ CSV downloaded.', 'success');
+}
+
+document.getElementById('generateBtn').addEventListener('click', generateChecklist);
+document.getElementById('copyBtn').addEventListener('click', copyChecklist);
+document.getElementById('downloadBtn').addEventListener('click', downloadCsv);
+document.getElementById('ticketText').addEventListener('input', updateSummary);
+document.querySelectorAll('.areaCheck').forEach(el => el.addEventListener('change', updateSummary));
+loadSession(); updateSummary();
+</script>
+</body>
+</html>
